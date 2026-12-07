@@ -1,43 +1,75 @@
 @import "tailwindcss";
 
+/* `inline` so utilities reference the next/font variables directly instead of
+   resolving them on :root (where they may not be defined yet). */
+@theme inline {
+  /* Type — two families (spec §6.2) */
+  --font-display: var(--font-playfair), Georgia, "Times New Roman", serif;
+  --font-body: var(--font-instrument), "Helvetica Neue", Arial, sans-serif;
+  --font-logotype: var(--font-instrument), "Helvetica Neue", Arial, sans-serif;
+}
+
 @theme {
-  /* Fonts — injected by next/font via CSS variables */
-  --font-display:   var(--font-playfair), Georgia, "Times New Roman", serif;
-  --font-body:      var(--font-serif), Georgia, serif;
-  --font-mono:      var(--font-jetbrains), monospace;
-  --font-logotype:  var(--font-logotype), "Helvetica Neue", Arial, sans-serif;
 
-  /* Design tokens — from spec.md §6 */
-  --color-lobby:        #C5D1D8;   /* all lobby/menu/gallery/book-club pages */
-  --color-surface:      #F1F1F1;   /* light content pages (travels, cooking) */
-  --color-nav:          #F6F7F9;   /* top nav background */
-  --color-ink:          #333333;   /* headings and body text */
-  --color-muted:        #666666;   /* captions and metadata */
-  --color-card:         #D0C4C2;   /* menu card surface (dusty-rose) */
-  --color-card-border:  #B58B8B;   /* menu card border */
+  /* Type scale — one scale for every page */
+  --text-caption: 0.8125rem;            /* 13px: captions, meta */
+  --text-caption--line-height: 1.4;
+  --text-small: 0.875rem;               /* 14px: nav, links, UI text */
+  --text-small--line-height: 1.45;
+  --text-title: clamp(2.5rem, 5.5vw, 4.5rem);   /* page H1: 40 → 72px */
+  --text-title--line-height: 1.05;
+  --text-title--letter-spacing: -0.02em;
+  --text-heading: clamp(1.5rem, 2.6vw, 2.25rem); /* list headings: 24 → 36px */
+  --text-heading--line-height: 1.15;
+
+  /* Colour tokens — spec §6.1 */
+  --color-lobby: #C5D1D8;    /* lobby, menu, 404 */
+  --color-surface: #F1F1F1;  /* content pages */
+  --color-nav: #F6F7F9;      /* top nav */
+  --color-ink: #333333;      /* headings and body */
+  --color-muted: #666666;    /* captions and metadata (5.0:1 on surface) */
+  --color-card: #D0C4C2;     /* dusty-rose card surface */
+  --color-card-border: #B58B8B;
+  --color-line: rgb(51 51 51 / 0.12); /* hairlines */
+
+  /* Shape — spec §6.3 */
+  --radius-card: 1.25rem;    /* 20px cards */
+  --radius-photo: 0.375rem;  /* 6px photos */
+  --shadow-card: 0 1px 2px rgb(51 51 51 / 0.06), 0 8px 24px -12px rgb(51 51 51 / 0.18);
+  --shadow-card-hover: 0 1px 2px rgb(51 51 51 / 0.08), 0 16px 32px -14px rgb(51 51 51 / 0.28);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
+/* Shared horizontal page padding + max width */
+@utility page-x {
+  padding-inline: 1.5rem;
+  @media (width >= 48rem) {
+    padding-inline: 2.5rem;
+  }
 }
 
-html {
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
+/* Base styles live in the base layer. Unlayered rules here would override every
+   Tailwind utility (a `* { padding: 0 }` reset did exactly that). Preflight already
+   resets margins, padding and box-sizing. */
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
 
-body {
-  font-family: var(--font-body);
-  color: var(--color-ink);
-}
+  body {
+    font-family: var(--font-body);
+    color: var(--color-ink);
+    background: var(--color-surface);
+  }
 
-a {
-  text-decoration: none;
-  color: inherit;
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
 }
 
 /* Hide scrollbars while keeping scroll behaviour */
@@ -56,5 +88,35 @@ a {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
+}
+
+/* Travels canvas: one quiet fade-in when the wall appears */
+@keyframes canvas-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Travels lightbox: the wall fades back, the photo settles in */
+@keyframes lightbox-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes lightbox-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+}
+.lightbox[open]::backdrop {
+  animation: lightbox-fade 260ms ease-out;
+}
+.lightbox[open] .lightbox-figure {
+  animation: lightbox-rise 320ms var(--ease-out-soft);
 }

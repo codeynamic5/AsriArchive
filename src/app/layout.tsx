@@ -1,33 +1,19 @@
 import type { Metadata } from "next";
-import { Playfair_Display, Source_Serif_4, JetBrains_Mono, Instrument_Sans } from "next/font/google";
+import { Playfair_Display, Instrument_Sans } from "next/font/google";
 import "./globals.css";
 
+// Two families only: a bold serif for headings/wordmark, a clean sans for everything else (spec §6.2).
 const playfair = Playfair_Display({
   subsets: ["latin"],
   variable: "--font-playfair",
-  weight: ["400", "700", "900"],
-  style: ["normal", "italic"],
-  display: "swap",
-});
-
-const sourceSerif = Source_Serif_4({
-  subsets: ["latin"],
-  variable: "--font-serif",
-  weight: ["300", "400", "600"],
-  display: "swap",
-});
-
-const jetbrains = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-jetbrains",
-  weight: ["400", "500"],
+  weight: ["400", "700"],
   display: "swap",
 });
 
 const instrumentSans = Instrument_Sans({
   subsets: ["latin"],
-  variable: "--font-logotype",
-  weight: ["700"],
+  variable: "--font-instrument",
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
@@ -38,8 +24,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body className={`${playfair.variable} ${sourceSerif.variable} ${jetbrains.variable} ${instrumentSans.variable}`}>
+    <html lang="en" className={`${playfair.variable} ${instrumentSans.variable}`}>
+      <body>
         {children}
       </body>
     </html>

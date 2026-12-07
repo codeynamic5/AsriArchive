@@ -21,28 +21,25 @@ export default function Navbar() {
       {/* Skip-to-content for keyboard users */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[200] focus:px-4 focus:py-2 focus:bg-ink focus:text-white focus:rounded focus:font-mono focus:text-xs"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[200] focus:px-4 focus:py-2 focus:bg-ink focus:text-white focus:rounded focus:text-small"
       >
         Skip to content
       </a>
 
       <header
-        className="fixed top-0 left-0 right-0 z-50"
+        className="fixed top-0 left-0 right-0 z-50 border-b border-line bg-nav/90 backdrop-blur-md"
         role="banner"
       >
-        <div className="flex items-center justify-between h-14" style={{ padding: "0 24px" }}>
+        <div className="page-x flex h-14 items-center justify-between">
 
           {/* Logotype — "Ay.," */}
           <Link
             href="/"
             aria-label="Asri's Archive — home"
             className="
-              font-black text-ink leading-none tracking-tight
+              font-logotype font-bold text-ink leading-none tracking-tight text-[26px]
               hover:opacity-70 transition-opacity duration-200
-              focus-visible:outline-none focus-visible:ring-2
-              focus-visible:ring-ink/50 focus-visible:rounded-sm
             "
-            style={{ fontFamily: "var(--font-logotype)", fontSize: "28px" }}
           >
             Ay.,
           </Link>
@@ -57,11 +54,9 @@ export default function Navbar() {
                   href={l.href}
                   aria-current={active ? "page" : undefined}
                   className={`
-                    relative font-body text-[13px] tracking-wide
-                    min-h-[44px] flex items-center
+                    relative text-small
+                    min-h-11 flex items-center
                     transition-colors duration-200
-                    focus-visible:outline-none focus-visible:ring-2
-                    focus-visible:ring-ink/40 focus-visible:rounded-sm
                     ${active ? "text-ink" : "text-muted hover:text-ink"}
                   `}
                 >
@@ -69,7 +64,7 @@ export default function Navbar() {
                   {active && (
                     <motion.span
                       layoutId="nav-underline"
-                      className="absolute bottom-2 left-0 right-0 h-px bg-ink"
+                      className="absolute bottom-2.5 left-0 right-0 h-px bg-ink"
                       transition={{ type: "spring", stiffness: 380, damping: 30 }}
                     />
                   )}
@@ -85,8 +80,7 @@ export default function Navbar() {
             aria-expanded={menuOpen}
             className="
               md:hidden flex flex-col justify-center items-center
-              w-11 h-11 gap-[5px] cursor-pointer
-              focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/40 focus-visible:rounded
+              w-11 h-11 -mr-2.5 gap-[5px] cursor-pointer
             "
           >
             <motion.span
@@ -117,7 +111,7 @@ export default function Navbar() {
               transition={{ duration: 0.3, ease: [0.25, 0.46, 0.45, 0.94] }}
               className="md:hidden overflow-hidden"
             >
-              <nav aria-label="Mobile navigation" className="flex flex-col py-4 gap-1" style={{ padding: "16px 24px" }}>
+              <nav aria-label="Mobile navigation" className="page-x flex flex-col pb-4">
                 {links.map((l) => {
                   const active = pathname.startsWith(l.href);
                   return (
@@ -127,9 +121,9 @@ export default function Navbar() {
                       onClick={() => setMenuOpen(false)}
                       aria-current={active ? "page" : undefined}
                       className={`
-                        font-body text-[15px] tracking-wide
-                        min-h-[44px] flex items-center
-                        border-b border-black/[0.05] last:border-0
+                        text-base
+                        min-h-12 flex items-center
+                        border-b border-line last:border-0
                         transition-colors duration-200
                         ${active ? "text-ink font-semibold" : "text-muted hover:text-ink"}
                       `}

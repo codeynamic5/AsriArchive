@@ -1,6 +1,8 @@
 # Asri's Archive — Website Specification & Tech Stack
 
-Version 1.0 · 24 Oct 2026 · Status: ready for scaffolding
+Version 1.1 · 6 Dec 2026 · Status: in build (shell merged; Travels and Gallery in progress)
+
+> **Changed in 1.1:** the Country → Location hierarchy moved from **Travels** to **Gallery**. Travels is now a drag-to-explore photo canvas. Gallery is a text index of countries ("Gallery of Places") → location cards → a per-location slideshow with a close-up viewer. The standalone `gallerySet` content type is dropped. See Decision 11.
 
 A redesign of the existing travel/photo blog (asriarchives.com, currently on Blogger) into a multi-section, photo-first website with a lobby entry, a section menu, and four sections: **Travels, Gallery, Cooking, Asri's Book Club**.
 
@@ -24,15 +26,17 @@ A redesign of the existing travel/photo blog (asriarchives.com, currently on Blo
 | # | Topic | Decision |
 |---|---|---|
 | 1 | Book Club name | **Asri's Book Club** (replaces "Ayu's Bookclub") |
-| 2 | "Exposures" | Renamed to **Gallery**. Groups of images that auto-slide; clicking a photo opens a viewer where the other images in the set can be browsed |
+| 2 | "Exposures" | Renamed to **Gallery**. Each location's photos move through a scroll-driven strip (Decision 12); clicking a photo opens a viewer where the other photos of that location can be browsed |
 | 3 | Book Club | **Notes only**, no public comments or discussion |
 | 4 | Cooking | **Placeholder** for v1, photos and notes only |
 | 5 | Content migration | **Yes**, import existing Blogger Travel posts; **minimum 5 images per location** |
 | 6 | Language | **English only** |
 | 7 | Photo privacy | **Strip GPS/EXIF** from published images; location shown via a manually written place label |
 | 8 | Next step | This spec document, then scaffold |
-| 9 | Travels hierarchy | **Country → Location → Item.** Each country has its own "lobby" page of location cards. Each location has its own page of cards, where an item is either a single photo or a **collection** of photos (badge shows count, e.g. "3 photos") |
+| 9 | Place hierarchy | **Country → Location → Item.** Each country has its own page of location cards. Each location has its own page, where an item is either a single photo or a **collection** of photos (badge shows count, e.g. "3 photos"). *Since 1.1 this hierarchy lives under Gallery (Decision 11).* |
 | 10 | Image storage | **Managed CMS storage** (owner uploads through the Studio); hardcoded images only as dev placeholders. See 9b |
+| 12 | Location photo strip (1.1) | **Scroll-driven depth fade** replaces the auto-sliding Embla carousel: scrolling the page moves the strip, and photos sharpen as they reach the centre. No autoplay. See 4.5 |
+| 11 | Travels vs. Gallery (1.1) | **Travels** = a free-roaming, drag/scroll-to-explore canvas of photos from every place; each photo links to its location. **Gallery** = the browsable archive: "Gallery of Places" country index → country page of location cards → location page with an auto-sliding photo strip and a close-up viewer. Gallery is the source of truth; Travels is a visual entry point into it |
 
 ### Assumptions to confirm (flagged, not yet answered)
 
@@ -48,12 +52,11 @@ A redesign of the existing travel/photo blog (asriarchives.com, currently on Blo
 ```
 /                       Lobby (wordmark + Enter)
 /menu                   Section picker (4 cards)
-/travels                Country index
-/travels/[country]              Country lobby: location cards
-/travels/[country]/[location]   Location page: cards for single photos and collections
-                                (a collection opens in the Viewer; deep link ?c=<collection>&p=<n>)
-/gallery                Gallery sets (auto-sliding)
-/gallery/[set]          Single set (optional deep link; also opens in viewer)
+/travels                Drag/scroll-to-explore photo canvas (each photo links to its location)
+/gallery                "Gallery of Places": text index of countries
+/gallery/[country]              Country page: location cards
+/gallery/[country]/[location]   Location page: auto-sliding photo strip + close-up Viewer
+                                (deep link ?photo=<id>; a collection opens as ?c=<collection>&p=<n>)
 /cooking                Placeholder
 /book-club              Current book + past reads (notes)
 /book-club/[book]       Book detail with notes
@@ -84,38 +87,43 @@ A redesign of the existing travel/photo blog (asriarchives.com, currently on Blo
 - Hover/focus: gentle lift and cover zoom (≤ 1.03).
 - Cards: Travels, Gallery, Cooking, Asri's Book Club.
 
-### 4.3 Travels `/travels`
-- Heading "Travels". Responsive grid (3 columns desktop, 2 tablet, 1 mobile) of countries in alphabetical order.
-- Each country tile: cover photo, name, and photo count. Hover reveals a short line (e.g. cities visited).
+### 4.3 Travels `/travels` (endless photo wall)
+- A gallery-like wall of photos from every location, in the spirit of the Tumblr reference (ellpha.tumblr.com): **square corners, no card chrome or shadows, each photo at its own proportions**, at mixed sizes (roughly 35–75% of the screen width on desktop), in loose rows of one or two. Gaps are kept tight: about 56 px between rows and 40–80 px between the two photos of a pair, at desktop scale. Background `--bg-surface`.
+- **Endless:** the wall has no edges. The layout is one tile repeated 3×3; when the view drifts out of the middle tile it jumps back by one tile, invisibly. The layout is generated from the photo list with a fixed seed, so it is the same on every visit.
+- Explore by scrolling, trackpad panning, touch, or **dragging with the mouse**; a drag never opens a photo. A small fixed hint reads "Scroll or drag to explore".
+- Captions (place left, country right) appear under a photo on hover or keyboard focus; on touch screens they are always shown.
+- Scale: photos are full size from 1440 px wide and shrink with the viewport down to half size on phones.
+- **Clicking a photo opens a lightbox** (native `<dialog>`): the wall fades to `--bg-surface` at 90%, and the photo shows as large as the screen allows at its own proportions, with "Place, Country" on the left and an **"Open [place] in the Gallery"** link on the right to `/gallery/[country]/[location]`. It closes with the Close button (which gets focus first, so Enter never leaves the page), Esc, or a click on the faded wall; focus then returns to the photo that opened it. Ctrl/Cmd/Shift/middle-clicks keep normal link behaviour and go straight to the location page. One short fade and rise on open; none under reduced motion.
+- Content: each location contributes its cover plus any photos marked "show on Travels" in the CMS. While the wall has fewer than 12 photos, it is topped up with other photos from each place in turn, so an early archive does not look empty. No photo appears twice.
+- Accessibility: only the middle tile is in the tab order and the accessibility tree (the copies are visual only); every photo link has an accessible name ("Rome, Italy"); the wall is a focusable region, so arrow keys pan it; wrapping pauses while tabbing so the focused photo stays on screen. One fade-in on load; no per-photo entrance or hover-scale animation.
+- Component: `components/travels/EndlessCanvas.tsx`.
+
+### 4.4 Gallery index `/gallery` ("Gallery of Places")
+- Heading "Gallery of Places" (bold serif) under the nav, then country names as **large bold serif text links** (no images) in a centred 3-column grid, alphabetical. 2 columns on tablet, 1 on mobile.
+- On desktop the page fits one viewport: rows are spread evenly over the remaining height. A partly filled last row is centred.
+- Hover: fade to ~40% opacity; visible focus ring.
+- References: `docs/reference/gallery-layout.png`, `gallery-fix.png` (current), `gallery-kay.png` (v1 Travels list this replaces).
 - Seed countries from v1: Austria, Bosnia and Herzegovina, Croatia, Czech Republic (Prague), Egypt, Germany, Greece, Hungary (Budapest), Indonesia, Italy, South Korea, Netherlands, Serbia, Spain, Turkey. (See A1, A3.)
 
-### 4.4 Country lobby `/travels/[country]`
-- Each country has its own lobby, as in the "USA" mockup: centered H1 with the country name, then a grid of **location cards**.
-- Location card: cover photo on top, location name below on a white rounded card (soft shadow) over the light-grey page. Grid is 3 columns desktop, 2 tablet, 1 mobile.
-- Last-row cards should be **centered** (the mockup left-aligns the orphan card).
-- Whole card is a link, with hover lift and a visible focus state.
-- Example (USA): New York, Los Angeles, Chicago, Miami, San Francisco.
+### 4.4b Country page `/gallery/[country]`
+- Small "← Gallery" back link, centred H1 with the country name, then a centred, wrapping row of **location cards**.
+- Location card: cover photo on top, then on a white rounded card (soft shadow): location name and a meta line "N photos · YEAR".
+- Whole card is a link, with hover shadow/lift and a visible focus state. Cards stagger in on load.
+- **Cover** for each country/location is chosen in the CMS, falling back to the first photo.
 
-### 4.4b Location page `/travels/[country]/[location]`
-- Centered H1 with the location name, then a **card grid** (as in the "New York" mockup). Cards have varying heights, so use a masonry layout (CSS columns or a masonry grid), not a fixed row height.
-- Two card types:
-  - **Photo card:** image plus a short caption beneath (e.g. "matcha blue"). Click opens the Viewer on that single image.
-  - **Collection card:** cover image, a dark pill badge in the top-right showing the count (e.g. "3 photos"), and a caption beneath (title + date, e.g. "newyork Collection 7/29/2025"). Click opens the Viewer on the collection, where its photos are browsed.
-- Cards are lazy-loaded with reserved aspect ratios; captions may show the **public place label** and date.
-- Order: newest first by default, with an optional manual order field.
-- Keep the grid centered and consistent with the country lobby (the mockup's New York grid is left-aligned and wider).
-- **Content floor:** each location has at least 5 images in total (counting photos inside collections) at launch (seed or imported).
-- **Cover for each country/location card** is chosen in the CMS, falling back to the first photo.
-
-### 4.5 Gallery `/gallery`
-- Concept: a few images gathered into a set, shown like a gallery. The set **slides automatically** so visitors witness the other images without interacting.
-- Layout reference (from owner's screenshots): a large centered active image with the adjacent images **peeking** at the left and right edges, over a dark, dimmed backdrop. Framed single-photo posts (white border, soft shadow) are the closed state before opening.
-- Behaviour:
-  - Autoplay advances every ~4 s; pauses on hover, focus, touch, or when the tab is hidden.
-  - Visible prev/next buttons, swipe on touch, arrow keys on keyboard, and a pause/play control.
-  - **Click an image → opens the Viewer** on that image, where the other images in the set can be browsed.
-  - Autoplay is off by default for `prefers-reduced-motion`.
-- Multiple sets on the page, each titled, stacked vertically.
+### 4.5 Location page `/gallery/[country]/[location]`
+- **Top bar:** back link to the country page (left); metadata (centre, desktop only): CITY, COUNTRY, YEAR, PHOTOS; "Next: <location> →" to the next location in that country (right).
+- **Photo strip (scroll-driven, Decision 12):** the location's items sit in one horizontal row inside a sticky, full-height stage. **Scrolling down the page moves the row sideways**; the stage stays pinned until the last photo reaches the centre, then the page continues.
+  - **Depth fade:** the photo nearest the centre is full size, full colour and sharp. Photos further away shrink slightly (to ~90%), lose colour, fade toward the page background, and blur a little (≤ 3 px, farthest photos only). Brightness is never boosted above 100%.
+  - Focus is measured from each photo's real on-screen position, so mixed portrait/landscape widths work.
+  - A counter under the strip shows the focused photo ("Rome, 3 of 9"); a short scroll hint fades out once scrolling starts.
+  - Keyboard: every photo is a button; focusing one scrolls the page so that photo is centred. Enter/Space opens the Viewer.
+  - **Reduced motion:** no pinning and no depth effects; the row becomes a plain swipeable strip with snap points.
+  - Built with Framer Motion `useScroll` (no GSAP, no Embla).
+- **Items:** a single photo, or a **collection** (cover with a dark pill badge, e.g. "3 photos"). Caption may show the public place label and date.
+- **Click an item → opens the Viewer** (5.1) on that photo; for a collection, the Viewer browses the collection's photos.
+- Order: manual order field, else newest first.
+- **Content floor:** each location has at least 5 images in total (counting photos inside collections) at launch.
 
 ### 4.6 Cooking `/cooking` (placeholder)
 - Heading, short "coming soon" note, and a designed empty state with a photo and notes block. Content type is built (photo + notes) so entries can be added without redesign.
@@ -131,8 +139,8 @@ A redesign of the existing travel/photo blog (asriarchives.com, currently on Blo
 ## 5. Key Components
 
 ### 5.1 Viewer (lightbox / carousel)
-- Opens from any photo in Travels or Gallery. Dark backdrop (~90% opacity), centered image, neighbours peeking, caption below (place label, date).
-- Controls: close (Esc), prev/next (arrows, swipe), thumbnail strip, optional zoom, optional autoplay (Gallery only).
+- Opens from an item on a Gallery location page. Close-up view: centred photo over a **blurred, softened backdrop tinted from the photo itself** (replaces the dark ~90% backdrop of 1.0); a visible "Close ×" button; caption below (place label, date) with a counter ("Rome — 3/9").
+- Controls: close (Esc, backdrop click, Close button), prev/next (arrows, swipe, ← → buttons), optional thumbnail strip, optional zoom.
 - Accessibility: focus trap, `aria-modal`, return focus to the trigger on close, alt text announced, body scroll locked.
 - Deep-linkable via `?photo=<id>` so a specific photo can be shared.
 
@@ -143,7 +151,7 @@ A redesign of the existing travel/photo blog (asriarchives.com, currently on Blo
 - Sticky, subtle shadow, active-link indicator, mobile menu, skip-to-content link.
 
 ### 5.4 Cards, Buttons, Badges
-- Pill button (Enter), section card (Menu), country tile, **location card** (cover + name), **photo card** (image + caption), **collection card** (image + count badge + caption), book status badge. All share design tokens: white card surface, 16–24 px radius, soft shadow.
+- Pill button (Enter), section card (Menu), country text link (Gallery index), **canvas photo** (Travels: image + place/country caption), **location card** (cover + name + "N photos · YEAR"), **photo card** (image + caption), **collection card** (image + count badge + caption), book status badge. All share design tokens: white card surface, 16–24 px radius, soft shadow.
 
 ---
 
@@ -153,14 +161,14 @@ A redesign of the existing travel/photo blog (asriarchives.com, currently on Blo
 
 | Token | Value | Use |
 |---|---|---|
-| `--bg-lobby` | `#C5D1D8` | Lobby, Menu, Gallery, Book Club backgrounds |
-| `--bg-surface` | `#F1F1F1` | Light content pages (Travels, Cooking) |
+| `--bg-lobby` | `#C5D1D8` | Lobby, Menu, Book Club backgrounds |
+| `--bg-surface` | `#F1F1F1` | Light content pages (Travels, Gallery, Cooking) |
 | `--bg-nav` | `#F6F7F9` | Top nav |
 | `--text` | `#333333` | Headings and body |
 | `--text-muted` | `#666666` | Captions and metadata |
 | `--card-rose` | `#D0C4C2` | Menu card surface |
 | `--card-rose-border` | `#B58B8B` | Menu card border |
-| `--viewer-bg` | `rgba(18,18,18,.92)` | Lightbox backdrop |
+| `--viewer-bg` | `rgba(18,18,18,.92)` | Lightbox backdrop (under review in 1.1, see Open Item 8) |
 
 **Recommendation:** unify the page background. v1 mixes `#C5D1D8` and `#F1F1F1`. Use `--bg-lobby` everywhere except the Viewer, or define two deliberate themes. Decide in design review.
 Dark mode: out of scope for v1 (the Viewer is already dark).
@@ -191,8 +199,8 @@ Dark mode: out of scope for v1 (the Viewer is already dark).
 | Framework | **Next.js (App Router) + TypeScript** | Static generation + ISR, server components, great image handling |
 | Styling | **Tailwind CSS** + CSS variables for tokens | Tokens in section 6 map to Tailwind theme |
 | Motion | **Framer Motion** | Lobby→Menu transition, card hover, page fades |
-| Carousel / Gallery | **Embla Carousel** + Autoplay plugin | Lightweight, touch-friendly, peeking slides, controllable autoplay |
-| Viewer | Custom on Embla, or **yet-another-react-lightbox** (Slideshow, Thumbnails, Zoom plugins) | Choose during build; custom gives exact "peeking" look |
+| Location photo strip | **Framer Motion** `useScroll` | Scroll-driven horizontal strip with depth fade (Decision 12); Embla removed |
+| Viewer | Custom (native `<dialog>`), or **yet-another-react-lightbox** (Slideshow, Thumbnails, Zoom plugins) | Choose during build; custom gives exact "peeking" look |
 | CMS | **Sanity** (alternative: Payload CMS if self-hosting preferred) | Studio for uploading photos and writing notes |
 | Images | **Sanity image CDN** or **Cloudinary**, via `next/image` | AVIF/WebP, responsive, LQIP |
 | Hosting | **Vercel** | Domain `asriarchives.com` pointed via DNS |
@@ -211,8 +219,9 @@ Dark mode: out of scope for v1 (the Viewer is already dark).
 { name: string, slug: slug, cover: image, summary?: text,
   order?: number }
 
-// location  (a city/place within a country; has its own page)
+// location  (a city/place within a country; page at /gallery/[country]/[location])
 { name: string, slug: slug, country: ref(country), cover?: image,
+  year?: string,                       // shown as "N photos · YEAR"
   summary?: text, order?: number,
   items: array(photoItem | collection) }   // at least 5 images in total for launch
 
@@ -226,11 +235,11 @@ Dark mode: out of scope for v1 (the Viewer is already dark).
 // photo (object)
 { image: image (hotspot), alt: string (required), caption?: string,
   placeLabel?: string,              // PUBLIC, shown on site
+  showOnTravels?: boolean,          // also place this photo on the Travels canvas
   privateCoords?: geopoint,         // PRIVATE, never exposed to the frontend
   takenAt?: datetime }
 
-// gallerySet
-{ title: string, slug: slug, photos: array(photo), autoplayMs?: number }
+// (gallerySet removed in 1.1: Gallery is now built from country → location)
 
 // book
 { title: string, author: string, cover?: image,
@@ -292,10 +301,10 @@ Validation rules: `alt` required on every photo; `slug` unique; trips warn when 
 
 1. Export Blogger content (Takeout XML) or use the Blogger API with Asri's account (the live site blocks scraping).
 2. Script parses posts labeled **Travel**, extracts title, date, text, and image URLs.
-3. Map each post to Country → Trip using labels/titles; flag unmapped posts for manual review.
+3. Map each post to Country → Location using labels/titles; flag unmapped posts for manual review.
 4. Download images, strip EXIF, and upload to the CDN. Create `photo` entries with alt text (placeholder alt for review).
 5. **Content floor:** ensure each country has at least **5 photos**; list shortfalls in a migration report.
-6. **Redirects:** build a map of old Blogger URLs (`/YYYY/MM/slug.html`, `/search/label/Travel`) → new routes using permanent 301s in `next.config`.
+6. **Redirects:** build a map of old Blogger URLs (`/YYYY/MM/slug.html`, `/search/label/Travel`) → new routes using permanent 301s in `next.config`. Post URLs map to `/gallery/[country]/[location]`; `/search/label/Travel` maps to `/gallery`.
 7. Keep Blogger live until DNS cutover; then point `asriarchives.com` to Vercel.
 
 ---
@@ -303,9 +312,9 @@ Validation rules: `alt` required on every photo; `slug` unique; trips warn when 
 ## 11. SEO & Sharing
 
 - Per-page `<title>` and meta description; canonical URLs.
-- Open Graph / Twitter cards, with a per-country cover image.
+- Open Graph / Twitter cards, with a per-country and per-location cover image.
 - `sitemap.xml`, `robots.txt`, semantic headings, descriptive alt text.
-- Structured data: `ImageGallery` on country pages, `Book` on book pages.
+- Structured data: `ImageGallery` on Gallery location pages, `Book` on book pages.
 - Clean, human-readable slugs.
 
 ---
@@ -315,7 +324,7 @@ Validation rules: `alt` required on every photo; `slug` unique; trips warn when 
 - Colour contrast at least 4.5:1 for text (verify the `#333` on `#C5D1D8` pairing and muted text).
 - Full keyboard operation of nav, carousel, and viewer; visible focus states.
 - Alt text on every image; decorative images use empty alt.
-- Autoplay can be paused; respects `prefers-reduced-motion`.
+- Scroll-driven effects are disabled under `prefers-reduced-motion`; any autoplay can be paused.
 - Landmarks, skip link, correct heading order.
 - Automated axe checks in Playwright; manual screen-reader pass before launch.
 
@@ -338,10 +347,10 @@ asris-archive/
 │  ├─ layout.tsx
 │  ├─ page.tsx                      # Lobby
 │  ├─ menu/page.tsx
-│  ├─ travels/page.tsx
-│  ├─ travels/[country]/page.tsx
-│  ├─ travels/[country]/[location]/page.tsx
-│  ├─ gallery/page.tsx
+│  ├─ travels/page.tsx                 # photo canvas
+│  ├─ gallery/page.tsx                 # Gallery of Places
+│  ├─ gallery/[country]/page.tsx
+│  ├─ gallery/[country]/[location]/page.tsx
 │  ├─ cooking/page.tsx
 │  ├─ book-club/page.tsx
 │  ├─ book-club/[book]/page.tsx
@@ -373,8 +382,8 @@ asris-archive/
 |---|---|---|
 | 0. Setup | Repo, Next.js, Tailwind, tokens, CI, Sanity project | Running skeleton |
 | 1. Shell | Lobby, Menu, Nav, 404, transitions | Navigable flow with sample data |
-| 2. Travels | Country index, country and trip pages, Photo component | Seeded pages (≥ 5 photos/country) |
-| 3. Viewer + Gallery | Embla carousel, autoplay, peeking, lightbox, deep links | Gallery section live |
+| 2. Travels | Drag-to-explore photo canvas linking into Gallery | Canvas live (done, placeholder data) |
+| 3. Gallery + Viewer | Gallery of Places index, country pages, location pages, scroll-driven depth-fade strip, close-up Viewer, deep links | Gallery section live (in progress) |
 | 4. Book Club + Cooking | Book cards and notes, cooking placeholder | All four sections present |
 | 5. Migration | Blogger import, EXIF strip, redirect map, migration report | Real content in place |
 | 6. Polish & launch | A11y, performance, SEO, analytics, DNS cutover | Production release |
@@ -385,11 +394,10 @@ asris-archive/
 
 - [ ] Lobby → Enter → Menu → each section works on desktop and mobile.
 - [ ] Menu shows four cards with cover photos; the layout is centered and evenly spaced.
-- [ ] Travels lists all countries; each country opens its own lobby of location cards.
-- [ ] Each location page shows photo cards and collection cards (with "N photos" badge); each location has at least 5 images in total.
-- [ ] Clicking a collection opens the Viewer on that collection; clicking a photo card opens that photo.
-- [ ] Gallery sets auto-slide, pause on interaction, and show peeking neighbours.
-- [ ] Clicking a photo opens the Viewer; the other images in the set are browsable (arrows, swipe, thumbnails, keyboard).
+- [ ] Travels canvas can be explored by scroll, drag and keyboard; every photo links to its Gallery location page.
+- [ ] Gallery of Places lists all countries; each country opens a page of location cards.
+- [ ] Each location page's photo strip moves with page scroll, sharpens the centred photo, works by keyboard, and falls back to a plain swipeable strip under reduced motion; each location has at least 5 images in total.
+- [ ] Clicking a photo opens the Viewer; the location's other photos are browsable (arrows, swipe, keyboard). Clicking a collection opens the Viewer on that collection.
 - [ ] Book Club shows current book + past reads with notes only; no comment UI.
 - [ ] Cooking shows a designed placeholder with photo and notes support.
 - [ ] No GPS/EXIF present in any published image (automated check passes).
@@ -404,6 +412,8 @@ asris-archive/
 
 1. Confirm **A1** (Budapest and Prague regrouped as locations under Hungary and the Czech Republic) and add a UK entry if needed (**A3**). The USA/New York mockups use placeholder photos that look like Oxford/Cambridge.
    Also: the nav in the mockups still says "Exposures"; the build uses **Gallery**.
+7. **Travels ↔ Gallery wiring (1.1):** canvas photos currently link to `/travels/[country]`, which no longer exists; point them at `/gallery/[country]/[location]`. Decide whether `/travels/explore` (a full-height duplicate of the canvas) stays or is removed.
+8. **Viewer backdrop:** 1.1 adopts the blurred, photo-tinted backdrop now in the build instead of the dark backdrop. Confirm, then retire or repurpose the `--viewer-bg` token.
 2. Confirm **A2** (public place label shown, private coordinates hidden).
 3. Provide Blogger export or API access (**A4**), plus any must-keep posts.
 4. Choose final feed layout (single-column vs masonry) after first design review.

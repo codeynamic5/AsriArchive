@@ -38,13 +38,13 @@ export default function FrontDoorPage() {
     <>
       <a
         href="#enter-btn"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-ink focus:text-white focus:rounded focus:font-mono focus:text-xs"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-ink focus:text-white focus:rounded focus:text-small"
       >
         Skip to enter
       </a>
 
       <motion.main
-        className="h-screen w-full flex items-center justify-center bg-lobby overflow-hidden"
+        className="h-svh w-full flex items-center justify-center bg-lobby overflow-hidden"
         aria-label="Asri's Archive front door"
         animate={leaving ? { opacity: 0 } : { opacity: 1 }}
         transition={{ duration: 0.45, ease: "easeInOut" }}
@@ -52,7 +52,7 @@ export default function FrontDoorPage() {
         <div className="text-center select-none">
           {/* Wordmark */}
           <motion.h1
-            className="font-display font-black text-ink leading-none tracking-tight"
+            className="font-display font-bold text-ink leading-none tracking-tight"
             style={{ fontSize: "clamp(44px, 8vw, 96px)" }}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -76,13 +76,10 @@ export default function FrontDoorPage() {
               aria-label="Enter Asri's Archive"
               className="
                 min-w-[160px] px-14 py-5
-                font-body text-base text-ink
+                text-base font-medium text-ink
                 border border-ink/35 rounded-full
                 hover:bg-ink/5 hover:border-ink/55
-                transition-all duration-300
-                focus-visible:outline-none
-                focus-visible:ring-2 focus-visible:ring-ink/60
-                focus-visible:ring-offset-4 focus-visible:ring-offset-lobby
+                transition-colors duration-300
                 cursor-pointer
               "
             >

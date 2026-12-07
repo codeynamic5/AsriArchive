@@ -1,51 +1,31 @@
-"use client";
-
 import Link from "next/link";
-import { motion } from "framer-motion";
-import { GALLERY } from "@/lib/gallery-data";
+import PageHeader from "@/components/shared/PageHeader";
+import { getCountryIndex } from "@/lib/content";
 
-const COUNTRIES = Object.entries(GALLERY).map(([slug, d]) => ({ slug, name: d.name }));
+export const revalidate = 60;
 
-export default function GalleryPage() {
+export default async function GalleryPage() {
+  const countries = await getCountryIndex();
   return (
-    <div
-      className="min-h-screen bg-surface flex flex-col items-center pt-16 pb-24 px-8"
-      role="main"
-    >
-      <motion.h1
-        className="font-display font-black text-ink text-center mb-20"
-        style={{ fontSize: "clamp(32px, 5vw, 56px)" }}
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] }}
-      >
-        Gallery of Places
-      </motion.h1>
+    <div className="pb-24">
+      <PageHeader title="Gallery of Places" description="Choose a country to see the places in it." />
 
-      <div className="grid grid-cols-3 gap-x-16 gap-y-14 w-full max-w-2xl">
-        {COUNTRIES.map((c, i) => (
-          <motion.div
-            key={c.slug}
-            className="flex justify-center"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.4, delay: 0.08 + i * 0.05, ease: [0.25, 0.46, 0.45, 0.94] }}
-          >
-            <Link
-              href={`/gallery/${c.slug}`}
-              className="
-                font-display font-black text-ink text-center leading-tight
-                hover:opacity-50 transition-opacity duration-200
-                focus-visible:outline-none focus-visible:ring-2
-                focus-visible:ring-ink/40 focus-visible:rounded-sm
-              "
-              style={{ fontSize: "clamp(22px, 3vw, 40px)" }}
-            >
-              {c.name}
+      {/* flex-wrap (not grid) so a partly filled last row stays centred */}
+      {countries.length === 0 && (
+        <p className="page-x text-center text-small text-muted">No places yet. Add a country and a place in the Studio.</p>
+      )}
+      <ul className="page-x mx-auto flex max-w-5xl flex-wrap justify-center gap-y-10 text-center md:gap-y-14">
+        {countries.map((c) => (
+          <li key={c.slug} className="basis-full px-4 sm:basis-1/2 lg:basis-1/3">
+            <Link href={`/gallery/${c.slug}`} className="group inline-block rounded-sm px-2 py-1">
+              <span className="block font-display font-bold text-heading text-ink transition-opacity duration-200 group-hover:opacity-50">
+                {c.name}
+              </span>
+              <span className="mt-1.5 block text-caption text-muted">{c.places.join(", ")}</span>
             </Link>
-          </motion.div>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   );
 }
